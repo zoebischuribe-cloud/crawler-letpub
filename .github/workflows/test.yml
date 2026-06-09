@@ -1,0 +1,78 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: "Python ${{ matrix.python-version }} on ${{ matrix.os }}"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ['3.10', '3.11', '3.12']
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: "Install dependencies (apt on Linux)"
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-requests python3-bs4
+
+      - name: "Install dependencies (pip fallback)"
+        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.12'
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4
+
+      - name: "Verify imports"
+        run: |
+          python -c "import requests, bs4; print(f'requests {requests.__version__}, bs4 {bs4.__version__}')"
+
+      - name: "Run letpub_search tests"
+        run: python tests/test_letpub_search.py
+
+      - name: "Run batch_search tests"
+        run: python tests/test_batch_search.py
+
+      - name: "Run apc_fetcher tests (mock only)"
+        run: python tests/test_apc_fetcher.py
+
+      - name: "Run jif_verify tests (mock only)"
+        run: python tests/test_jif_verify.py
+
+      - name: "Run e2e tests (skip on macOS - no direct LetPub access)"
+        if: matrix.os == 'ubuntu-latest'
+        run: python tests/test_e2e.py
+
+      - name: "Lint"
+        run: |
+          pip install flake8
+          flake8 src/ tests/ --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 src/ tests/ --count --exit-zero --max-line-length=120 --statistics
+
+  lint-markdown:
+    name: "Lint markdown"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Lint"
+        uses: DavidAnson/markdownlint-cli2-action@v17
+        with:
+          globs: |
+            *.md
+            docs/*.md
+            examples/*.md

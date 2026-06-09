@@ -1,0 +1,13 @@
+# crawler_letpub 依赖
+# 系统级（推荐 apt 装，避免 pip distutils 问题）
+#   python3-requests
+#   python3-bs4
+# Python 3.10+ （必需）
+
+# 或用 pip 装（如 Python 3.12+ 缺 distutils，需先 ensurepip --upgrade）
+requests>=2.28
+beautifulsoup4>=4.10
+lxml>=4.9
+
+# 可选（apc_fetcher 优先级 3 需要）
+# playwright>=1.40
